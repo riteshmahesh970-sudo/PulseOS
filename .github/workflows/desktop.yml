@@ -1,0 +1,55 @@
+name: PulseTrace desktop
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    name: Computer check on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            binary: pulsetrace.exe
+            output: PulseTrace.exe
+          - os: ubuntu-24.04
+            binary: pulsetrace
+            output: pulsetrace-linux-x64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test native collector
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          rustup override set 1.88.0
+          cargo test --bin pulsetrace --offline --locked
+          cargo build --bin pulsetrace --release --offline --locked
+      - name: Verify live measurements and the private and example modes
+        shell: python
+        run: |
+          import pathlib, subprocess, shutil
+          path = pathlib.Path("target/release/${{ matrix.binary }}").resolve()
+          for label, args in [("live", []), ("private", ["--private","--no-history"]), ("sample", ["--demo"])]:
+              out = pathlib.Path(label+".html")
+              subprocess.run([path,"--no-open","--seconds","5","--output",out,*args],check=True,timeout=40)
+              report = out.read_text(encoding="utf8")
+              assert "PulseTrace" in report and "<script" not in report
+              assert "<strong>—</strong>" not in report, "Missing live counter"
+              if label == "live":
+                  assert "No readable activity" not in report
+                  if path.suffix == ".exe":
+                      assert "Event history unavailable" not in report, "Windows logs unreadable"
+              if label == "private":
+                  assert "App collection was off" in report and "history was turned off" in report
+              assert ("Fictional readings" in report) == (label == "sample")
+              out.unlink()
+          shutil.copyfile(path, "${{ matrix.output }}")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PulseTrace-${{ matrix.os }}
+          path: ${{ matrix.output }}
+          if-no-files-found: error
