@@ -1,0 +1,15 @@
+/target/
+/node_modules/
+/dist/
+/out/
+__pycache__/
+*.pyc
+*.vdb
+*.o
+*.img
+*.elf
+*.wasm
+*.tmp
+.DS_Store
+/.blood/
+/pulsecheck

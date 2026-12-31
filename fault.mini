@@ -1,0 +1,3 @@
+# Writer cannot free Reader's pages
+task Reader { alloc 4 run 6 free 4 }
+task Writer { alloc 1 run 4 free 2 }

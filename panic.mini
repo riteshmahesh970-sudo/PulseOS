@@ -1,0 +1,3 @@
+task Reader { repeat 4 { alloc 1 run 2 free 1 } }
+task Parser { alloc 2 run 4 sleep 3 run 3 panic 42 }
+task Writer { alloc 2 run 5 sleep 8 free 2 }

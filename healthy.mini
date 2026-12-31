@@ -1,0 +1,22 @@
+# Independent producers sharing a short critical section
+task Index {
+  alloc 2
+  repeat 3 {
+    lock 1
+    run 2
+    unlock 1
+    sleep 2
+  }
+  free 2
+}
+task Cache {
+  alloc 3
+  sleep 3
+  lock 1
+  run 3
+  unlock 1
+  free 3
+}
+task Writer {
+  repeat 2 { alloc 1 run 4 free 1 sleep 4 }
+}

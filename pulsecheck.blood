@@ -1,0 +1,39 @@
+// PulseOS independent serial trace reader. Accept either stdin or a file path.
+pub fn main() fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let data = if args.len() > 0 { std.sys.Fs.read_text(args[0])? }
+            else { std.sys.Stdio.read_all_bytes(65536)?.to_str()? }
+        let rows = data.lines()
+        let count: u64 = 0
+        let peak: u64 = 0
+        let waits: u64 = 0
+        let last: u64 = 0
+        let tick: u64 = 0
+        let terminal = false
+        for row in rows {
+            let f = row.split(" ")
+            if terminal || f.len() != 7 || f[0] != "P12" {
+                fail std.Malformed { at: count }
+            }
+            let seq = std.num.parse_u64(f[1])?
+            let t = std.num.parse_u64(f[2])?
+            let task = std.num.parse_u64(f[3])?
+            let kind = std.num.parse_u64(f[4])?
+            let arg = std.num.parse_u64(f[5])?
+            let used = std.num.parse_u64(f[6])?
+            if seq != count || t < tick || t > 512 || task > 4 || kind > 13 ||
+                arg > 255 || used > 16 || (count == 0) != (kind == 0) {
+                fail std.Malformed { at: count }
+            }
+            if kind == 7 { waits = waits + 1 }
+            if used > peak { peak = used }
+            tick = t
+            last = kind
+            terminal = kind == 9 || kind == 10 || kind == 11 || kind == 13
+            count = count + 1
+        }
+        if !terminal { fail std.Malformed { at: count } }
+        std.sys.Stdio.write_out("$count $tick $peak $waits $last\n")?
+    }
+}

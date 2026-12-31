@@ -1,0 +1,26 @@
+# Two tasks take the same locks in opposite order
+task Index {
+  alloc 3
+  run 3
+  lock 1
+  run 2
+  lock 2
+  unlock 2
+  unlock 1
+}
+task Cache {
+  alloc 2
+  run 3
+  lock 2
+  run 2
+  lock 1
+  unlock 1
+  unlock 2
+}
+task Writer {
+  alloc 1
+  run 3
+  sleep 4
+  run 2
+  free 1
+}

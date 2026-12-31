@@ -1,0 +1,3 @@
+# Valid execution with an unusually long idle interval
+task Reader { alloc 2 run 3 sleep 48 run 4 free 2 }
+task Writer { alloc 1 run 4 sleep 2 run 2 free 1 }

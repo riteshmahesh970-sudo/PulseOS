@@ -1,0 +1,10 @@
+# One task keeps reserving pages until a request fails
+task Cache {
+  repeat 8 { alloc 2 run 2 }
+}
+task Writer {
+  alloc 3
+  run 23
+  free 3
+}
+task Index { repeat 3 { alloc 1 sleep 3 free 1 } }
