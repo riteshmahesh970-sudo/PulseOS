@@ -1,0 +1,42 @@
+name: Verify PulseOS
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Kernel, Blood, Wasm and recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install guest and compiler tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends binutils qemu-system-x86 seabios clang lld
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt --target x86_64-unknown-none,wasm32-unknown-unknown
+          rustup override set 1.88.0
+          bash install-blood.sh "$RUNNER_TEMP/blood"
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+          npm ci --no-fund --no-audit
+      - name: Boot the guest, compare traces and rebuild the portable release
+        run: python lab.py release
+      - name: Check the Android preview
+        run: bash android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PulseOS-v12
+          if-no-files-found: error
+          path: |
+            dist/PulseOS-v12.zip
+            dist/PulseOS.apk
+            dist/index.html
