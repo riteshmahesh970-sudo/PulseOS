@@ -2,17 +2,82 @@
 
 # PulseOS
 
-**Write a tiny program. Boot a Rust kernel. Find the exact tick where two tasks stop making progress.**
+**Check why your computer slowed down, or investigate a deadlock in a tiny Rust operating system.**
 
+[![Desktop](https://github.com/riteshmahesh970-sudo/PulseOS/actions/workflows/desktop.yml/badge.svg)](https://github.com/riteshmahesh970-sudo/PulseOS/actions/workflows/desktop.yml)
 [![Verify PulseOS](https://github.com/riteshmahesh970-sudo/PulseOS/actions/workflows/verify.yml/badge.svg)](https://github.com/riteshmahesh970-sudo/PulseOS/actions/workflows/verify.yml)
-![Version](https://img.shields.io/badge/version-12.0-9bebbe)
+![Version](https://img.shields.io/badge/version-12.1-9bebbe)
 ![Kernel](https://img.shields.io/badge/kernel-Rust%20no__std-ffb27f)
 ![Language](https://img.shields.io/badge/trace%20checker-Blood%200.0.28-bdcaff)
 ![Runtime](https://img.shields.io/badge/runtime-offline-9bebbe)
 
-[**Download the offline studio**](https://github.com/riteshmahesh970-sudo/PulseOS/raw/refs/heads/main/PulseOS.html) · [First experiment](#first-experiment) · [Boot in QEMU](#boot-in-qemu) · [MiniLang](#minilang) · [Tests](#verification-and-limits)
+[**Check my computer**](#check-a-real-computer) · [Offline kernel studio](https://github.com/riteshmahesh970-sudo/PulseOS/raw/refs/heads/main/PulseOS.html) · [First experiment](#first-experiment) · [Boot in QEMU](#boot-in-qemu) · [MiniLang](#minilang) · [Tests](#verification-and-limits)
 
 </div>
+
+## Check a real computer
+
+**PulseTrace Desktop** samples the computer you run it on. You get an offline report with a main finding, a suggested next step, resource graphs, the busiest visible apps, and recent incident times. No administrator access, Python, Rust, account or API key is needed to run a packaged build.
+
+[Windows x64 download](https://github.com/riteshmahesh970-sudo/PulseOS/releases/download/v12.1.0/PulseTrace.exe) · [Linux x64 download](https://github.com/riteshmahesh970-sudo/PulseOS/releases/download/v12.1.0/pulsetrace-linux-x64) · [Example report](https://github.com/riteshmahesh970-sudo/PulseOS/releases/download/v12.1.0/PulseTrace-example.html) · [Checksums](https://github.com/riteshmahesh970-sudo/PulseOS/releases/download/v12.1.0/SHA256SUMS.txt)
+
+### Windows 10 and 11
+
+1. Download **PulseTrace.exe** on the PC that feels slow. This preview is unsigned. If your device policy blocks it, use an approved build from source.
+2. Double-click it during the slowdown. Continue using the PC for 15 seconds, then allow a few more seconds for the event log check.
+3. Read **Try this first** in the report that opens in your browser. Reports are saved in the PulseTrace folder under your Windows user profile. Repeat the check after one change to see whether the readings improve.
+
+### Linux
+
+Run these commands from your download folder. The report opens in the default browser if available. On a server use `--no-open`.
+
+```bash
+chmod +x pulsetrace-linux-x64
+./pulsetrace-linux-x64
+```
+
+### More control
+
+Use the same options with either binary. The following example runs from PowerShell in the download folder, skips app names and event logs, then saves a new report without opening it.
+
+```powershell
+.\PulseTrace.exe --seconds 60 --private --no-history --no-open --output check.html
+```
+
+| Option | Effect |
+| --- | --- |
+| `--seconds 5` to `--seconds 300` | Change the observation period. Default is 15 seconds |
+| `--private` | Skip process enumeration, including names |
+| `--no-history` | Skip recent system and application events |
+| `--no-open` | Only save the HTML file. The default folder is `~/PulseTrace` |
+| `--output NEW.html` | Write to a new file. An existing file will never be replaced |
+| `--demo` | Create a clearly labeled fictional report without collecting data |
+
+### What the report can tell you
+
+- **Slowness** — Sample total CPU, available physical memory, visible process time and resident memory about once per second. Check space on the system drive once. Group processes by executable name and flag sustained pressure. Linux also reports approximate I/O wait.
+- **Freezes** — Look for sampling gaps over 2.5 seconds, Windows application hangs and Linux blocked-task or lockup records. Sleep or a slow measurement can also cause gaps.
+- **Crashes** — Read up to eight matching records from the last seven days. On Windows, a fixed PowerShell query reads the System and Application logs for unexpected restarts, bug checks, resource exhaustion, hangs and app errors. On Linux, a local journal query looks for memory kills, storage errors, lockups and core dumps. Log access and retention vary. An unexpected restart alone cannot identify the cause.
+- **Privacy** — No telemetry, remote analysis or persistent agent. The report can include app names and UTC event times. Review it before sharing. No raw event messages, command lines, process paths or account names are included deliberately. Some process names may contain personal text. The scanner leaves apps and system settings alone.
+- **Limits** — These are screening rules, not proof of hardware failure. A hard freeze or reboot can interrupt the scan before a report is saved. The scanner cannot read another computer from a phone, recover unsaved work or analyze a crash dump. The phone studio remains a simulator for the lab below.
+
+Warnings require CPU at or above 85%, RAM use at or above 90%, or Linux I/O wait at or above 15% in at least 60% of samples. Space warnings require less than 2 GiB free, or less than both 10% and 20 GiB free. Process memory can double-count shared pages. CPU percentages cover all measured cores. Protected and short-lived processes may be missing.
+
+### Build the desktop tool from source
+
+Only Rust 1.88 and a native linker are needed on Linux or Windows. The desktop binary uses the standard library and local operating system facilities. It is separate from the BIOS guest.
+
+```bash
+cargo test --locked --offline --bin pulsetrace
+cargo run --release --locked --offline --bin pulsetrace -- --seconds 15
+```
+
+The [desktop workflow](.github/workflows/desktop.yml) runs native tests and live checks on Windows and Ubuntu. It publishes binaries to Actions without uploading host reports.
+
+---
+
+## PulseOS systems lab
+
 
 PulseOS is an educational x86-64 micro-OS and a trace lab. Use it to investigate circular waits, page exhaustion and deliberate crashes in small programs you can change. Everything runs locally after setup. The six included traces were captured from the Rust kernel in QEMU.
 
